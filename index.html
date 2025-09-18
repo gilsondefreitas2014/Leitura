@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leitor de Leitura Dinâmica</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #app-container {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 900px; /* Aumentei a largura máxima */
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        #text-input-section label,
+        #controls label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        #text-input {
+            width: calc(100% - 22px); /* Ajuste para padding e borda */
+            min-height: 150px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 1em;
+            resize: vertical;
+        }
+
+        #display-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100px;
+            border: 2px dashed #aed6f1;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            background-color: #e8f6ff;
+        }
+
+        #word-display {
+            font-size: 2.5em; /* Mantido grande para destaque */
+            font-weight: bold;
+            color: #2980b9;
+            /* white-space: nowrap; /* Removido para permitir que blocos maiores quebrem linha */
+            transition: opacity 0.1s ease-in-out;
+            line-height: 1.2; /* Espaçamento entre linhas para blocos de várias palavras */
+        }
+
+        #controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px; /* Aumentado o espaçamento entre os controles */
+            align-items: flex-end; /* Alinha os itens na parte inferior */
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        #controls > div { /* Estilo para os divs que contêm slider e label */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #wpm-slider, #chunk-size-slider {
+            width: 180px; /* Ajuste a largura dos sliders */
+        }
+
+        #start-stop-btn {
+            padding: 10px 20px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            min-width: 120px; /* Garante que o botão tenha um tamanho mínimo */
+            height: 44px; /* Altura para alinhar com sliders */
+        }
+
+        #start-stop-btn.start {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        #start-stop-btn.start:hover {
+            background-color: #2ecc71;
+        }
+
+        #start-stop-btn.stop {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        #start-stop-btn.stop:hover {
+            background-color: #c0392b;
+        }
+
+        /* Estilo para o checkbox de loop */
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px; /* Para alinhar com outros controles */
+            justify-content: center; /* Centraliza o conteúdo horizontalmente */
+        }
+        .checkbox-container input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            #controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            #wpm-slider, #chunk-size-slider {
+                width: 250px;
+            }
+        }
+        @media (max-width: 600px) {
+            #app-container {
+                padding: 15px;
+            }
+            #text-input {
+                width: calc(100% - 20px);
+            }
+            #word-display {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Leitor de Leitura Dinâmica</h1>
+    <div id="app-container">
+        <div id="text-input-section">
+            <label for="text-input">Cole ou digite seu texto aqui:</label>
+            <textarea id="text-input" placeholder="Ex: Este é um exemplo de texto para leitura dinâmica. Comece a digitar ou colar o conteúdo que deseja ler palavra por palavra.">O tempo é um rio sem margens, uma corrente incessante que flui do passado, atravessa o presente e se lança no futuro desconhecido. Cada segundo é um grão de areia que escorre pela ampulheta da existência, irremediavelmente perdido ou preciosamente aproveitado. A vida, em sua essência, é a soma desses instantes, a tapeçaria tecida com os fios dos momentos que vivenciamos. Não se pode deter o fluxo do tempo, mas pode-se escolher como navegar em suas águas, aproveitando as correntes ou resistindo a elas. A sabedoria reside em compreender que o presente é o único ponto de controle, a única porção do rio onde se pode de fato atuar. Valorizar cada agora, seja ele de alegria ou de desafio, é a verdadeira arte de viver.</textarea>
+        </div>
+
+        <div id="display-section">
+            <div id="word-display"></div>
+        </div>
+
+        <div id="controls">
+            <div>
+                <label for="wpm-slider">Velocidade (WPM): <span id="wpm-value">300</span></label>
+                <input type="range" id="wpm-slider" min="100" max="2000" value="300" step="50">
+            </div>
+            <div>
+                <label for="chunk-size-slider">Palavras por Vez: <span id="chunk-size-value">1</span></label>
+                <input type="range" id="chunk-size-slider" min="1" max="10" value="1">
+            </div>
+            <div class="checkbox-container">
+                <input type="checkbox" id="loop-mode-toggle">
+                <label for="loop-mode-toggle">Modo Loop</label>
+            </div>
+            <button id="start-stop-btn" class="start">Iniciar</button>
+        </div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('text-input');
+        const wordDisplay = document.getElementById('word-display');
+        const wpmSlider = document.getElementById('wpm-slider');
+        const wpmValueSpan = document.getElementById('wpm-value');
+        const chunkSizeSlider = document.getElementById('chunk-size-slider'); // Novo slider
+        const chunkSizeValueSpan = document.getElementById('chunk-size-value'); // Valor do novo slider
+        const loopModeToggle = document.getElementById('loop-mode-toggle'); // Novo checkbox
+        const startStopBtn = document.getElementById('start-stop-btn');
+
+        let words = [];
+        let wordIndex = 0;
+        let intervalId = null;
+        let isPlaying = false;
+        let currentWPM = parseInt(wpmSlider.value);
+        let currentChunkSize = parseInt(chunkSizeSlider.value); // Valor do chunk
+
+        // Função para dividir o texto em palavras.
+        function getWords(text) {
+            // Remove quebras de linha e divide por espaços, filtrando palavras vazias
+            return text.replace(/\n/g, ' ').split(/\s+/).filter(word => word.length > 0);
+        }
+
+        // Exibe o próximo bloco de palavras na área de exibição
+        function displayNextChunk() {
+            if (wordIndex >= words.length) {
+                if (loopModeToggle.checked) {
+                    wordIndex = 0; // Reinicia para o começo se o modo loop estiver ativado
+                } else {
+                    // Fim do texto sem loop: para a exibição
+                    stopDisplay();
+                    wordDisplay.textContent = "Fim do texto!";
+                    setTimeout(() => {
+                        wordDisplay.textContent = ""; // Limpa após um pequeno atraso
+                    }, 1500); // Exibe "Fim do texto!" por 1.5 segundo
+                    return;
+                }
+            }
+
+            const endIndex = Math.min(wordIndex + currentChunkSize, words.length);
+            const chunk = words.slice(wordIndex, endIndex).join(' '); // Junta as palavras para formar o bloco
+            wordDisplay.textContent = chunk;
+            wordIndex += currentChunkSize; // Avança o índice pelo tamanho do bloco
+        }
+
+        // Inicia a leitura dinâmica
+        function startDisplay() {
+            if (isPlaying) {
+                return;
+            }
+
+            const text = textInput.value.trim();
+            if (!text) {
+                alert("Por favor, cole ou digite algum texto antes de iniciar.");
+                return;
+            }
+
+            words = getWords(text);
+            if (words.length === 0) {
+                alert("Nenhum texto válido encontrado.");
+                return;
+            }
+
+            isPlaying = true;
+            startStopBtn.textContent = "Parar";
+            startStopBtn.classList.remove('start');
+            startStopBtn.classList.add('stop');
+
+            wordIndex = 0; // Sempre começa do início do texto
+            wordDisplay.textContent = "";
+
+            // Calcula o atraso entre os blocos
+            // (60 segundos * 1000 ms/segundo * tamanho do bloco) / WPM
+            const delay = (currentChunkSize * 60000) / currentWPM;
+
+            displayNextChunk(); // Exibe o primeiro bloco imediatamente
+            intervalId = setInterval(displayNextChunk, delay); // Inicia o intervalo para os próximos blocos
+        }
+
+        // Para a leitura dinâmica
+        function stopDisplay() {
+            if (!isPlaying) {
+                return;
+            }
+            clearInterval(intervalId);
+            intervalId = null;
+            isPlaying = false;
+            startStopBtn.textContent = "Iniciar";
+            startStopBtn.classList.remove('stop');
+            startStopBtn.classList.add('start');
+        }
+
+        // --- Listeners de Eventos ---
+
+        // Ao clicar no botão Iniciar/Parar
+        startStopBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                stopDisplay();
+            } else {
+                startDisplay();
+            }
+        });
+
+        // Ao mover o slider de WPM
+        wpmSlider.addEventListener('input', (event) => {
+            currentWPM = parseInt(event.target.value);
+            wpmValueSpan.textContent = currentWPM;
+            if (isPlaying) { // Se estiver tocando, reinicia o intervalo com a nova velocidade
+                clearInterval(intervalId);
+                const delay = (currentChunkSize * 60000) / currentWPM;
+                intervalId = setInterval(displayNextChunk, delay);
+            }
+        });
+
+        // Ao mover o slider de Palavras por Vez
+        chunkSizeSlider.addEventListener('input', (event) => {
+            currentChunkSize = parseInt(event.target.value);
+            chunkSizeValueSpan.textContent = currentChunkSize;
+            if (isPlaying) { // Se estiver tocando, reinicia o intervalo com o novo tamanho de chunk
+                clearInterval(intervalId);
+                const delay = (currentChunkSize * 60000) / currentWPM;
+                intervalId = setInterval(displayNextChunk, delay);
+            }
+        });
+
+        // Ao alterar o texto na área de input
+        textInput.addEventListener('input', () => {
+            if (isPlaying) {
+                stopDisplay();
+            }
+            wordDisplay.textContent = "";
+        });
+
+        // --- Inicialização ---
+        // Garante que os valores iniciais dos sliders sejam exibidos corretamente
+        wpmValueSpan.textContent = wpmSlider.value;
+        chunkSizeValueSpan.textContent = chunkSizeSlider.value;
+    </script>
+</body>
+</html>
